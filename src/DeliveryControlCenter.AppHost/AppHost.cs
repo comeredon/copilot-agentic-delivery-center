@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 // A persistent volume requires a stable password; Aspire's generated default changes per run.
@@ -16,6 +18,9 @@ var cache = builder.AddRedis("cache")
 // Migrations run to completion before anything else touches the schema.
 var migrations = builder.AddProject<Projects.DeliveryControlCenter_MigrationService>("migrations")
     .WithReference(deliveryDb)
+    .WithEnvironment(
+        "DemoData__EnableSeranoCoffee",
+        builder.Configuration.GetValue<bool>("DemoData:EnableSeranoCoffee").ToString())
     .WaitFor(deliveryDb);
 
 var api = builder.AddProject<Projects.DeliveryControlCenter_Api>("api")
