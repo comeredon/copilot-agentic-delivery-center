@@ -24,13 +24,16 @@ Choose the smallest flow that fits. Over-delegation wastes context and produces 
 | Change size | Flow |
 |---|---|
 | Small — one file, no new behaviour | `dotnet-implementer` → `quality-verifier` |
-| Standard | `requirements-planner` → implementer → parallel(`test-engineer`, `threat-modeler`) → `quality-verifier` |
-| Architectural, or three or more projects touched | `requirements-planner` → `architecture-reviewer` → **rubber duck** → implementer → parallel review → `quality-verifier` |
+| Standard | `requirements-planner` → implementer → `test-engineer` → parallel(`code-review`, `threat-modeler`) → `quality-verifier` |
+| Architectural, or three or more projects touched | `requirements-planner` → `architecture-reviewer` → **rubber duck** → implementer → `test-engineer` → parallel review → `quality-verifier` |
 
 Pick the editor by ownership: `blazor-specialist` for production files under
 `src/DeliveryControlCenter.Web`, `test-engineer` for everything under `tests/`, and
 `dotnet-implementer` for other production code. If a feature spans server and Web, settle the HTTP
 contract first, then sequence the specialists. Never run editing agents against overlapping files.
+`test-engineer` authors or repairs tests before review; it is not a read-only reviewer. The
+`code-review` reviewer is a host-provided, read-only agent. If the host does not expose it, report
+the missing reviewer rather than substituting an editing agent.
 
 ## Hard limits
 

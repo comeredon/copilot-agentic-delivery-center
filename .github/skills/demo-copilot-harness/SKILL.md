@@ -48,8 +48,9 @@ repeatable without GitHub credentials.
   no defect is found.
 5. Implement through the narrowest specialist. Keep backend HTTP contract work ahead of dependent
   Web work.
-6. Run `parallel-review`: `test-engineer` and `threat-modeler` receive the same requirements and
-  return independent findings. Normalize them with `publish-agent-evidence`.
+6. Finish test authoring with `test-engineer`, then run `parallel-review`: the host's read-only
+  `code-review` agent and `threat-modeler` receive the same requirements and return independent
+  findings. Normalize them with `publish-agent-evidence`.
 
 ## 4. Prove deterministic verification
 
