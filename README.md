@@ -1,7 +1,14 @@
 # Ninth Parallel Coffee Roasters
 
-A detailed specialty-coffee storefront built to demonstrate the breadth of GitHub Copilot as an
-autonomous software-engineering system.
+**Good coffee. Bounded agents. A human with the merge button.**
+
+Explore traceable coffees, meet the producers, and dial in a brew. Behind the counter, a team of
+GitHub Copilot agents turns bounded feature requests into reviewed, verifiable changes.
+This is a working specialty-coffee storefront, not a slideshow about autonomous engineering.
+
+**Local demo setup: Apple Silicon Mac, macOS 26+, .NET 10, and Apple's `container` CLI.**
+No Docker Desktop required. GitHub Actions uses Linux; the macOS launcher is the local path
+documented first.
 
 The distinction matters:
 
@@ -13,6 +20,9 @@ The distinction matters:
 
 The store does not know GitHub Copilot exists. That makes the demonstration representative of a real
 application rather than a dashboard about the demonstration itself.
+
+[Run on your Mac](#run-it) · [Meet the agents](#meet-the-agent-team) ·
+[Who can push?](#repository-access-and-human-control) · [Dependency updates](#dependency-updates)
 
 ## Storefront
 
@@ -33,8 +43,19 @@ provisioned into a GitHub Project for a connected demo; no card is charged by th
 
 ## Run It
 
-On Apple Silicon macOS, use Apple's native `container` runtime; Docker Desktop is not required
-to run the store. Start the container service first, then the store:
+### Mac prerequisites
+
+| Dependency | What you need |
+|---|---|
+| Mac | Apple Silicon with macOS 26 or later, per [Apple's requirements](https://github.com/apple/container#requirements); this launcher does not support Intel Macs |
+| Apple `container` | Install the signed package from [Apple's releases](https://github.com/apple/container/releases); the repository launcher was validated with 1.5.0 |
+| .NET SDK | Install .NET 10 matching [global.json](global.json); run `dotnet --version` from the repository root |
+| Shell utilities | Bash, `jq`, `openssl`, and macOS `nc` must be on `PATH`; install `jq` separately if missing |
+| HTTPS | A valid .NET development certificate; check with `dotnet dev-certs https --check` |
+| GitHub Copilot harness | A host with custom-agent support; PowerShell 7+ for demo/guardrail fixtures, not storefront startup |
+
+Use Apple's native `container` runtime, not a Docker-compatible socket. From the repository root,
+start the container service, then the store:
 
 ```bash
 container system start            # 1. start Apple's container service (once per boot)
@@ -45,6 +66,10 @@ bash tools/run-native-containers.sh   # 2. start PostgreSQL, Redis, and the stor
 See [Apple native containers](#apple-native-containers-apple-silicon-macos) below for prerequisites,
 persistence, and shutdown instructions. Running AppHost directly does **not** select this mode;
 use the launcher for native macOS startup.
+
+Open the storefront at `http://localhost:5102` once startup completes. The launcher restores and
+builds the solution, starts PostgreSQL and Redis, and leaves Aspire running in the terminal.
+Allow time for image downloads and database initialization on the first run.
 
 All platforms require the .NET 10 SDK selected by `global.json`. PowerShell 7+ (`pwsh`) is required for the demo fixtures, not
 for running the storefront. Bash and `jq` are also required for the Linux/macOS hook scripts.
@@ -213,6 +238,34 @@ workflow paths in one isolated commit.
 
 ## GitHub Copilot Harness
 
+### Meet the agent team
+
+Think of the harness as a small engineering team with deliberately separate responsibilities.
+The orchestrator coordinates; specialists change only their part; a different agent verifies.
+
+| Agent | Its job |
+|---|---|
+| `delivery-orchestrator` | Routes a bounded issue through implementation and independent verification; never edits tracked files or merges |
+| `requirements-planner` | Turns a rough request into testable acceptance criteria and explicit non-goals |
+| `architecture-reviewer` | Challenges boundaries, dependencies, and reuse before implementation |
+| `dotnet-implementer` | Builds the server-side slice, from Domain through API and Worker |
+| `blazor-specialist` | Owns production storefront components, not server behavior or tests |
+| `test-engineer` | Writes tests without changing production behavior to make them pass |
+| `threat-modeler` | Reports trust-boundary risks and security findings; never fixes code |
+| `quality-verifier` | Runs the deterministic gate; never verifies work it produced |
+| `repair-orchestrator` | Diagnoses failing checks, with a two-attempt repair limit before escalation |
+| `release-orchestrator` | Summarizes readiness, remaining risks, and release notes; read-only |
+| `github-project-curator` | Prepares idempotent issue/Project deltas; dry-run until connected tools are explicitly configured |
+
+```text
+Bounded request -> Plan -> Implement + tests -> Independent review -> Quality gate -> Human merge
+```
+
+Not every change needs the whole team. The delivery orchestrator chooses the smallest sufficient
+flow, with at most three parallel workers. Skills provide repeatable procedures; prompts are
+entry points; hooks apply local deny decisions. None of these replaces GitHub permissions or the
+human merge decision.
+
 | Layer | Location | Purpose |
 |---|---|---|
 | Repository contract | `AGENTS.md`, `.github/copilot-instructions.md` | Commands, architecture, authority boundaries |
@@ -253,10 +306,55 @@ Other SDK host platforms require a reviewed lockfile generated with
 `dotnet restore src/DeliveryControlCenter.AppHost --force-evaluate` before locked restore can be
 used there. Do not regenerate locks during a live demo or disable locked mode to hide a failure.
 
+### Repository access and human control
+
+**This is an owner-maintained repository. Public means readable, not writable.** The intended
+human writer and merge decision-maker is [@comeredon](https://github.com/comeredon).
+Other people can clone or fork the public repository and propose pull requests; that does not
+grant permission to push branches, change files here, or merge.
+
+GitHub settings enforce access, not this README. To preserve owner-controlled writes, the owner
+must keep collaborator access restricted and review installed GitHub Apps, write-enabled deploy
+keys, and workflow permissions. A write-capable integration acts with its granted authority;
+GitHub cannot distinguish the owner typing a command from a tool using the owner's credentials.
+Dependabot is an intentional automation exception: it creates update branches and pull requests,
+but does not get to decide what merges.
+
+What GitHub enforces today (verified through the GitHub API):
+
+| Control | Setting |
+|---|---|
+| Collaborators | Only @comeredon (admin); no deploy keys |
+| Default-branch ruleset | `owner-only default branch`: no deletion, no force-push, changes via pull request; only the admin role may bypass |
+| Fork pull requests | Workflow runs need owner approval for **every** outside contributor |
+| Actions token | Read-only by default; cannot approve pull requests |
+
+Required status checks are not yet part of the ruleset because the workflows' branch filters still
+need alignment (see below). Agents must never change these settings, enable auto-merge, or merge a
+pull request.
+
+### Dependency updates
+
+[`.github/dependabot.yml`](.github/dependabot.yml) configures weekly checks for **NuGet packages**
+from the root solution and **GitHub Actions** references. Each ecosystem is limited to five open
+version-update pull requests. The configuration follows the repository's default branch rather
+than hard-coding `main`; GitHub activates it only after the file reaches that default branch.
+
+Dependabot proposes changes, not automatic merges. Dependabot alerts and automated security
+updates are enabled in the repository settings (separate from this YAML). Inspect update jobs under
+**Insights → Dependency graph → Dependabot** after merging the configuration to confirm GitHub
+has actually run it.
+
+Keep the Aspire SDK and hosting package pins aligned, and review all three AppHost RID lockfiles
+when updates affect them. The .NET SDK pin and native PostgreSQL/Redis image tags also need
+maintenance; this configuration is not a promise to update every version embedded in scripts.
+Changes to protected workflow files remain human-owned, even when Dependabot proposes them.
+
 ### Before calling the demo ready
 
-The checked-in workflows filter `main`. If the demo baseline/default branch has another name, a
-human must align both workflows' push/pull-request filters before relying on automatic checks.
+The checked-in workflows filter `main`, while the current default branch is
+`chore/refresh-copilot-harness`. A human must align both workflows' push/pull-request filters before
+relying on automatic checks, including checks on Dependabot pull requests.
 There is no `.github/workflows/copilot-setup-steps.yml`; a human must configure the pinned SDK,
 PowerShell, and hook dependencies for repeatable cloud-agent startup. Agents cannot edit workflows.
 The human-owned follow-up is [#4](https://github.com/comeredon/copilot-agentic-delivery-center/issues/4).
