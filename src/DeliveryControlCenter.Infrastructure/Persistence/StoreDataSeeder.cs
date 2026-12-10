@@ -6,8 +6,6 @@ namespace DeliveryControlCenter.Infrastructure.Persistence;
 public static class StoreDataSeeder
 {
     private static readonly DateOnly ReferenceRoastDate = new(2026, 8, 18);
-    private static readonly Guid SeranoDemoProducerId = Guid.Parse("10000000-0000-7000-8000-000000000101");
-    private static readonly Guid SeranoDemoCoffeeId = Guid.Parse("20000000-0000-7000-8000-000000000101");
 
     public static async Task SeedAsync(DeliveryDbContext db, CancellationToken cancellationToken)
     {
@@ -26,82 +24,6 @@ public static class StoreDataSeeder
             .ToList();
 
         await db.Coffees.AddRangeAsync(coffees, cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Adds the clearly fictional Serano catalog item independently of the baseline empty-database
-    /// seed, so local demos can opt in on an already populated catalog.
-    /// </summary>
-    public static async Task SeedSeranoDemoAsync(DeliveryDbContext db, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(db);
-
-        if (await db.Coffees.AnyAsync(coffee => coffee.Slug == "serano", cancellationToken))
-        {
-            return;
-        }
-
-        var producer = await db.Producers.SingleOrDefaultAsync(
-            candidate => candidate.Slug == "serano-local-demo-producer",
-            cancellationToken);
-
-        if (producer is null)
-        {
-            producer = Producer.Create(
-                "serano-local-demo-producer",
-                "Serano Demo Cooperative",
-                ProducerKind.Cooperative,
-                "Demo Republic",
-                "Fictional Demonstration Region",
-                "A fictional producer record created only for the local Serano catalog demonstration; it does not represent a real farm or sourcing relationship.",
-                1200,
-                null,
-                2026,
-                "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1400&q=85",
-                "Illustrative coffee plants for the fictional Serano local demo lot",
-                SeranoDemoProducerId);
-            await db.Producers.AddAsync(producer, cancellationToken);
-        }
-
-        var coffee = Coffee.Create(
-            producer.Id,
-            "serano",
-            "Serano",
-            "A fictional whole-bean coffee included for the local catalog demonstration.",
-            "Serano is fictional demo catalog data. Its origin, harvest, processing, and sensory details are illustrative only and do not describe a real coffee or sourcing relationship.",
-            "Demo Republic",
-            "Fictional Demonstration Region",
-            "Example District",
-            "Serano Demo Cooperative",
-            1100,
-            1300,
-            CoffeeProcess.Washed,
-            null,
-            "Illustrative raised-bed drying",
-            "Fictional 2026 demo harvest",
-            RoastLevel.Medium,
-            RoastIntent.Omni,
-            ReferenceRoastDate,
-            7,
-            85.0m,
-            3,
-            3,
-            3,
-            "Citric",
-            "SERANO-LOCAL-DEMO-001",
-            "Local demo roaster",
-            null,
-            SeranoDemoCoffeeId);
-
-        coffee.AddImage(
-            "https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=1800&q=88",
-            "Illustrative coffee beans for the fictional Serano local demo lot",
-            isHero: true);
-        coffee.AddVariant("SERANO-LOCAL-DEMO-250-WB", 250, GrindOption.WholeBean, 10m, 8);
-        coffee.Publish();
-
-        await db.Coffees.AddAsync(coffee, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 
