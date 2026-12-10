@@ -16,11 +16,13 @@ possible, and no stake in the design being right.
 | Plan touches three or more projects, a boundary, or a dependency | `architecture-reviewer` |
 | Plan changes the determinism or guardrail model | `architecture-reviewer` **and** `threat-modeler` |
 | Implementation is complex or subtle | `architecture-reviewer` |
-| New test suite added | `test-engineer` (a different session than the one that wrote it) |
+| New test suite added | `code-review` (host-provided, read-only; never the test author) |
 | Customer auth, checkout/payment, reviews/uploads, AI, or the ledger | `threat-modeler` |
 
 Skip it for a one-file change with no new behaviour. Ducking everything is how a critique stops
 being read.
+If the host does not expose `code-review`, report the missing read-only reviewer. Do not substitute
+the edit-capable `test-engineer`.
 
 ## How to ask
 

@@ -13,7 +13,7 @@ otherwise just produces conflicts.
 
 | Safe | Reason |
 |---|---|
-| `test-engineer` + `threat-modeler` | Different concerns, and `threat-modeler` cannot edit |
+| `code-review` + `threat-modeler` | Different concerns, and both reviewers are read-only |
 | Multiple read-only reviewers | No writes, no conflicts |
 
 ## What must not
@@ -29,10 +29,12 @@ saves.
 
 ## Procedure
 
-1. Confirm the tree is settled. No in-flight edits.
+1. Confirm the tree is settled. No in-flight edits. Test authoring or repair by `test-engineer`
+   must finish before review starts. Confirm the host exposes the read-only `code-review` agent;
+   if it does not, report the missing reviewer rather than substituting an editing agent.
 2. Give each reviewer the *same* context: the change, the plan, the acceptance criteria. Different
    inputs produce findings you cannot compare.
-3. Give each an explicit, non-overlapping remit. `test-engineer` covers coverage and test integrity;
+3. Give each an explicit, non-overlapping remit. `code-review` covers coverage and test integrity;
    `threat-modeler` covers abuse and exposure. Say so, or you will get two versions of the same
    finding.
 4. Collect both reports before judging either. Reading them one at a time anchors you.
