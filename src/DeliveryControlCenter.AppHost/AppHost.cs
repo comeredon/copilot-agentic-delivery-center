@@ -51,9 +51,6 @@ else
 // Migrations run to completion before anything else touches the schema.
 var migrations = builder.AddProject<Projects.DeliveryControlCenter_MigrationService>("migrations")
     .WithReference(deliveryDb)
-    .WithEnvironment(
-        "DemoData__EnableSeranoCoffee",
-        builder.Configuration.GetValue<bool>("DemoData:EnableSeranoCoffee").ToString())
     .WaitFor(deliveryDb);
 
 var api = builder.AddProject<Projects.DeliveryControlCenter_Api>("api")
