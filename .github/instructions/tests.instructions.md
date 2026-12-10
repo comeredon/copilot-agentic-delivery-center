@@ -18,7 +18,9 @@ being protected, for example `Append_RefusesSelfVerification`.
 - No test writes to a shared path outside its own temp directory.
 - No `Task.Delay` as a synchronisation mechanism. If you are tempted to sleep, you have a design
   problem: expose a completion signal instead.
-- Integration tests use Testcontainers with a pinned image tag. Never `latest`.
+- Integration tests use Testcontainers with a pinned image tag. Never `latest`. Acquire Postgres
+  through `IntegrationPostgres` so `tools/run-native-integration-tests.sh` can supply native macOS
+  services instead.
 - Use `TestContext.Current.CancellationToken` rather than `CancellationToken.None` in tests that
   perform real I/O, so a hung test is cancelled rather than blocking the run.
 

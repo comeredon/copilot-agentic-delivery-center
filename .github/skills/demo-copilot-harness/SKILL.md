@@ -30,6 +30,14 @@ dotnet build DeliveryControlCenter.slnx
 dotnet run --project src/DeliveryControlCenter.AppHost
 ```
 
+On Apple Silicon macOS without Docker, start Apple's container service first, then the native
+launcher (it restores and builds before starting Aspire):
+
+```bash
+container system start
+bash tools/run-native-containers.sh
+```
+
 Open the home, shop, coffee detail, producer, Brew Lab, transparency, and cart journeys. Point out
 that the store contains no GitHub or Copilot UI. PostgreSQL, Redis, migrations, API, Worker, Web,
 health, logs, and traces are visible through Aspire. The 12-coffee seed makes this product scene
@@ -59,6 +67,9 @@ run or use the determinism fixture:
 ```powershell
 pwsh -NoProfile -File eng/tests/Test-GateDeterminism.ps1 -Profile local
 ```
+
+On Apple Silicon macOS without Docker, wrap the gate so its integration tests use throwaway native
+containers: `bash tools/run-native-integration-tests.sh pwsh -NoProfile -File eng/tests/Test-GateDeterminism.ps1 -Profile local`.
 
 Pause on identical canonical hashes and different envelope timestamps. The verdict is
 content-addressed; runtime timing is deliberately outside the hash.

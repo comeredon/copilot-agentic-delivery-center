@@ -2,7 +2,6 @@ using System.Text.Json;
 using DeliveryControlCenter.Domain.Catalog;
 using DeliveryControlCenter.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 
 namespace DeliveryControlCenter.IntegrationTests;
 
@@ -12,15 +11,11 @@ public sealed class SeranoDemoSeederTests
     public async Task SeedSeranoDemoAsync_AddsPublishedCoffeeWithoutChangingExistingCatalogRecords()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var postgres = new PostgreSqlBuilder("postgres:17.6")
-            .WithDatabase("serano_integration_tests")
-            .WithUsername("dcc")
-            .WithPassword("dcc-integration-tests")
-            .Build();
+        await using var postgres = new IntegrationPostgres("serano_integration_tests");
         await postgres.StartAsync(cancellationToken);
 
         var options = new DbContextOptionsBuilder<DeliveryDbContext>()
-            .UseNpgsql(postgres.GetConnectionString())
+            .UseNpgsql(postgres.ConnectionString)
             .Options;
 
         await using var db = new DeliveryDbContext(options);
@@ -29,6 +24,10 @@ public sealed class SeranoDemoSeederTests
 
         var originalCoffeeCount = await db.Coffees.CountAsync(cancellationToken);
         originalCoffeeCount.ShouldBe(12);
+
+        // Snapshot persisted state, not the seeder's tracked entities, so both sides of the
+        // comparison carry the database's numeric scale.
+        db.ChangeTracker.Clear();
         var originalRecords = await CaptureCatalogRecordsAsync(db, cancellationToken);
 
         await StoreDataSeeder.SeedSeranoDemoAsync(db, cancellationToken);

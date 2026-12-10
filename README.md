@@ -34,10 +34,12 @@ provisioned into a GitHub Project for a connected demo; no card is charged by th
 ## Run It
 
 On Apple Silicon macOS, use Apple's native `container` runtime; Docker Desktop is not required
-to run the store:
+to run the store. Start the container service first, then the store:
 
 ```bash
-bash tools/run-native-containers.sh
+container system start            # 1. start Apple's container service (once per boot)
+container system status           #    expect: status running
+bash tools/run-native-containers.sh   # 2. start PostgreSQL, Redis, and the store
 ```
 
 See [Apple native containers](#apple-native-containers-apple-silicon-macos) below for prerequisites,
@@ -48,6 +50,17 @@ All platforms require the .NET 10 SDK selected by `global.json`. PowerShell 7+ (
 for running the storefront. Bash and `jq` are also required for the Linux/macOS hook scripts.
 Verify `dotnet --version`, the selected runtime's status, `pwsh --version`, and `jq --version`
 before the demo; an installed container client alone is not sufficient.
+
+On macOS, install PowerShell as a .NET global tool — a
+[Microsoft-supported method](https://learn.microsoft.com/powershell/scripting/install/install-powershell-on-macos)
+that reuses the pinned SDK and needs no administrator rights or Homebrew. Pin the version; the
+unpinned latest package failed to install during validation:
+
+```bash
+dotnet tool install --global PowerShell --version 7.6.6
+export PATH="$PATH:$HOME/.dotnet/tools"   # add to ~/.zprofile to persist
+pwsh --version
+```
 
 AppHost lockfiles cover SDK hosts `linux-x64`, `win-x64`, and `osx-arm64`. The Windows dependency graph
 was checked with a Linux SDK RID override, not on Windows; run locked restore on the actual Windows
@@ -94,8 +107,9 @@ Docker/Podman topology is unchanged; pgAdmin and Redis Insight are not started i
 Requirements: Apple Silicon macOS supported by Apple's `container` CLI, the `container` CLI
 (validated with 1.5.0), .NET 10, Bash, `jq`, `openssl`, and a valid .NET HTTPS development
 certificate (`dotnet dev-certs https --check`). The macOS `nc` command is also required.
-The launcher starts the native runtime if necessary; first startup may download its Linux
-kernel and container images. It performs locked restore and a solution build before starting.
+Run `container system start` and confirm `container system status` reports `running` before
+launching. The launcher also tries to start the runtime, but starting it explicitly surfaces
+service failures before the build. First startup may download its Linux kernel and container images. It performs locked restore and a solution build before starting.
 
 ```bash
 bash tools/run-native-containers.sh
@@ -135,10 +149,27 @@ also permits independently managed services; the launcher supplies it for native
 The launcher supplies `ExternalServices:PostgresHost` and the Redis connection string through
 environment variables to refresh addresses without reading or rewriting the stored password.
 
-Apple's CLI is not a Docker API endpoint. The existing Testcontainers integration suite and the
-full `local`/`ci` quality-gate profiles still require Docker/Podman. A `cloud` gate can validate
-the non-container checks here, but its skipped integration checks are not equivalent to a full
-local/CI pass.
+#### Integration tests and the full gate without Docker
+
+Apple's CLI is not a Docker API endpoint, so Testcontainers cannot use it. Instead,
+`tools/run-native-integration-tests.sh` starts throwaway PostgreSQL 17.6 and Redis 8.2 native
+containers (the same pins as the Testcontainers fixtures), exports `DCC_INTEGRATION_POSTGRES`
+and `DCC_INTEGRATION_REDIS`, runs a command, and removes the containers on exit. Each fixture
+creates and drops its own uniquely named database, and the storefront's containers and data are
+never touched. With neither variable set, the fixtures use Testcontainers exactly as before, so
+CI is unchanged.
+
+```bash
+# Integration tests only
+bash tools/run-native-integration-tests.sh
+
+# Full local quality gate, including integration tests
+bash tools/run-native-integration-tests.sh \
+  dotnet run --project tools/DeliveryControlCenter.QualityGate --artifacts-path artifacts/gate-host -- --profile local --commit <sha|unknown>
+
+# Gate determinism fixture (both gate runs share the same native services)
+bash tools/run-native-integration-tests.sh pwsh -NoProfile -File eng/tests/Test-GateDeterminism.ps1 -Profile local
+```
 
 ## Architecture
 
@@ -165,7 +196,9 @@ workflow paths in one isolated commit.
 |---|---|
 | Restore | `dotnet restore --locked-mode` |
 | Build | `dotnet build DeliveryControlCenter.slnx` |
-| Run locally on Apple Silicon macOS (no Docker) | `bash tools/run-native-containers.sh` |
+| Run locally on Apple Silicon macOS (no Docker) | `container system start && bash tools/run-native-containers.sh` |
+| Integration tests on Apple Silicon macOS (no Docker) | `bash tools/run-native-integration-tests.sh` |
+| Quality gate on Apple Silicon macOS (no Docker) | `bash tools/run-native-integration-tests.sh dotnet run --project tools/DeliveryControlCenter.QualityGate --artifacts-path artifacts/gate-host -- --profile local --commit <sha\|unknown>` |
 | Format | `dotnet format DeliveryControlCenter.slnx --verify-no-changes` |
 | Unit tests | `dotnet test tests/DeliveryControlCenter.UnitTests` |
 | Web tests | `dotnet test tests/DeliveryControlCenter.Web.Tests` |
