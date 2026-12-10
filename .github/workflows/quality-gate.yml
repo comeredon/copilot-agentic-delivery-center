@@ -50,7 +50,7 @@ jobs:
       # Uploaded whether the gate passed or failed: a failing report is the evidence a human needs.
       - name: Upload the gate report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: quality-report
           path: artifacts/quality-report.json
