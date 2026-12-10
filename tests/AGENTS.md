@@ -10,7 +10,7 @@ xUnit v3, Shouldly, NetArchTest, Testcontainers.
 | `Web.Tests` | Scoped storefront state such as `StoreCart` | nothing |
 | `ArchitectureTests` | Layering and conventions | nothing |
 | `QualityGate.Tests` | Canonical serialisation, hashing, schema validation | nothing |
-| `IntegrationTests` | The real API against real Postgres and Redis | a container runtime |
+| `IntegrationTests` | The real API against real Postgres and Redis | a Docker API, or `tools/run-native-integration-tests.sh` on macOS |
 
 ## The rule that matters most
 

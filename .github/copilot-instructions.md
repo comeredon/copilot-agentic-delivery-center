@@ -17,9 +17,11 @@ Run these from the repository root. They are known-good; do not invent alternati
 | Architecture tests | `dotnet test tests/DeliveryControlCenter.ArchitectureTests` |
 | Gate tests | `dotnet test tests/DeliveryControlCenter.QualityGate.Tests` |
 | Integration tests (needs a container runtime) | `dotnet test tests/DeliveryControlCenter.IntegrationTests` |
+| Integration tests on macOS without Docker | `bash tools/run-native-integration-tests.sh` |
 | Format check | `dotnet format DeliveryControlCenter.slnx --verify-no-changes` |
 | Add a migration | `dotnet ef migrations add <Name> --project src/DeliveryControlCenter.Infrastructure --output-dir Persistence/Migrations` |
 | Run everything (Aspire) | `dotnet run --project src/DeliveryControlCenter.AppHost` |
+| Run everything on macOS without Docker | `container system start && bash tools/run-native-containers.sh` |
 | **The quality gate** | `dotnet run --project tools/DeliveryControlCenter.QualityGate --artifacts-path artifacts/gate-host -- --profile <cloud\|ci\|local> --commit <sha\|unknown>` |
 
 The `--artifacts-path` flag is not optional. The gate builds the whole solution as one of its

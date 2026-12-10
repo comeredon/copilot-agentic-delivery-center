@@ -33,6 +33,10 @@ check set without executing — use it to inspect the report shape, never to cla
 | `ci` | GitHub Actions with containers | Required |
 | `local` | Developer machine | Required |
 
+On Apple Silicon macOS without Docker, run the gate through
+`bash tools/run-native-integration-tests.sh <gate command>` so integration tests use throwaway
+native containers. Without it, `local` and `ci` integration tests fail for lack of a Docker API.
+
 Ordered `cloud < ci < local`. **A `cloud` pass does not satisfy a `ci` requirement.** The cloud
 profile genuinely did not run the integration tests, and the report says so — do not let the word
 "pass" imply coverage that did not happen.
