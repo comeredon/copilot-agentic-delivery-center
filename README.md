@@ -33,14 +33,30 @@ provisioned into a GitHub Project for a connected demo; no card is charged by th
 
 ## Run It
 
-Prerequisites: the .NET 10 SDK pinned by `global.json`, Docker Desktop or another supported
-container runtime, and PowerShell 7+ (`pwsh`) for the demo fixtures. Bash and `jq` are also required
-for the Linux/macOS hook scripts. Verify `dotnet --version`, `docker info`, `pwsh --version`, and
-`jq --version` before the demo; an installed Docker client alone is not sufficient.
+On Apple Silicon macOS, use Apple's native `container` runtime; Docker Desktop is not required
+to run the store:
 
-Committed AppHost lockfiles cover SDK hosts `linux-x64` and `win-x64`. The Windows dependency graph
+```bash
+bash tools/run-native-containers.sh
+```
+
+See [Apple native containers](#apple-native-containers-apple-silicon-macos) below for prerequisites,
+persistence, and shutdown instructions. Running AppHost directly does **not** select this mode;
+use the launcher for native macOS startup.
+
+All platforms require the .NET 10 SDK selected by `global.json`. PowerShell 7+ (`pwsh`) is required for the demo fixtures, not
+for running the storefront. Bash and `jq` are also required for the Linux/macOS hook scripts.
+Verify `dotnet --version`, the selected runtime's status, `pwsh --version`, and `jq --version`
+before the demo; an installed container client alone is not sufficient.
+
+AppHost lockfiles cover SDK hosts `linux-x64`, `win-x64`, and `osx-arm64`. The Windows dependency graph
 was checked with a Linux SDK RID override, not on Windows; run locked restore on the actual Windows
 demo machine before presenting. Other SDK hosts need the reviewed lockfile procedure below first.
+
+### Alternative: Docker Desktop or Podman
+
+The direct Aspire-managed topology below requires Docker Desktop or Podman. Skip this section
+when using Apple's native launcher.
 
 Configure the persistent PostgreSQL password once. The generated value is written only to the
 AppHost user-secrets store:
@@ -68,6 +84,62 @@ Default local endpoints:
 | Aspire dashboard | Dynamic login URL printed by AppHost |
 | pgAdmin / Redis Insight | Dynamic links in Aspire |
 
+### Apple native containers (Apple Silicon macOS)
+
+Aspire does not directly orchestrate Apple's container runtime. This launcher runs PostgreSQL
+18.3 and Redis 8.6 with Apple's CLI and starts Aspire in opt-in external-services mode. Aspire
+still manages migrations, API, Worker, Web, service discovery, and the dashboard. The default
+Docker/Podman topology is unchanged; pgAdmin and Redis Insight are not started in native mode.
+
+Requirements: Apple Silicon macOS supported by Apple's `container` CLI, the `container` CLI
+(validated with 1.5.0), .NET 10, Bash, `jq`, `openssl`, and a valid .NET HTTPS development
+certificate (`dotnet dev-certs https --check`). The macOS `nc` command is also required.
+The launcher starts the native runtime if necessary; first startup may download its Linux
+kernel and container images. It performs locked restore and a solution build before starting.
+
+```bash
+bash tools/run-native-containers.sh
+```
+
+The launcher creates only `ninth-parallel-native-postgres`, `ninth-parallel-native-cache`, and
+the labeled `ninth-parallel-native-postgres-v1` volume. It discovers their private virtual-network
+IPv4 addresses on every launch instead of publishing database/cache ports on host interfaces.
+The host and containers sharing that native network can reach these services; this is not isolation
+from other containers on that network. Direct addressing also avoids broken localhost forwarding
+observed on macOS 27 beta with container 1.5.0. See
+[Apple's native networking model](https://github.com/apple/container/blob/main/docs/networking.md).
+A generated password and the external connection strings are written to AppHost
+user-secrets without printing credentials. No password setup from the Docker instructions above
+is needed. Database creation, readiness checks, migrations, and deterministic seeding happen
+before the API is usable. Verify `http://localhost:5101/health`, `/api/catalog/`, and the storefront
+before presenting; process startup alone does not establish migration success.
+
+Repeated launches reuse these containers, the stored connection strings, and PostgreSQL data.
+Ctrl+C stops Aspire, not the native containers. To stop only this app's containers:
+
+```bash
+container stop ninth-parallel-native-postgres ninth-parallel-native-cache
+```
+
+Do not delete the PostgreSQL container, volume, or AppHost user-secrets as a restart procedure.
+If the container is missing but its volume remains, startup fails instead of generating an
+incompatible password. Recovery requires the **original** generated 64-character hexadecimal
+password supplied through the `POSTGRES_PASSWORD` environment variable; do not put it in a command
+line, repository file, or log. A different password does not reset an initialized database. Lost
+or stale user-secrets likewise require explicit operator recovery, not automatic data deletion.
+
+`UseExternalServices=true` requires `ConnectionStrings:deliverydb` and `ConnectionStrings:cache`
+in AppHost user-secrets or environment variables. This supported
+[connection-string resource pattern](https://learn.microsoft.com/fabric/database/sql/connect-your-dotnet-aspire-application-to-fabric-sql-database#configure-a-connection-string-in-the-app-host-project)
+also permits independently managed services; the launcher supplies it for native macOS containers.
+The launcher supplies `ExternalServices:PostgresHost` and the Redis connection string through
+environment variables to refresh addresses without reading or rewriting the stored password.
+
+Apple's CLI is not a Docker API endpoint. The existing Testcontainers integration suite and the
+full `local`/`ci` quality-gate profiles still require Docker/Podman. A `cloud` gate can validate
+the non-container checks here, but its skipped integration checks are not equivalent to a full
+local/CI pass.
+
 ## Architecture
 
 ```text
@@ -93,6 +165,7 @@ workflow paths in one isolated commit.
 |---|---|
 | Restore | `dotnet restore --locked-mode` |
 | Build | `dotnet build DeliveryControlCenter.slnx` |
+| Run locally on Apple Silicon macOS (no Docker) | `bash tools/run-native-containers.sh` |
 | Format | `dotnet format DeliveryControlCenter.slnx --verify-no-changes` |
 | Unit tests | `dotnet test tests/DeliveryControlCenter.UnitTests` |
 | Web tests | `dotnet test tests/DeliveryControlCenter.Web.Tests` |
@@ -133,7 +206,8 @@ Confirm all 11 custom agents appear in the host's agent picker and invoke `requi
 before the demo. If names are unavailable, reload/restart the host after applying the profiles;
 using a built-in reviewer instead does not demonstrate custom-agent routing.
 
-AppHost has separate `packages.linux-x64.lock.json` and `packages.win-x64.lock.json` files because
+AppHost has separate `packages.linux-x64.lock.json`, `packages.win-x64.lock.json`, and
+`packages.osx-arm64.lock.json` files because
 Aspire selects its Dashboard and orchestration packages for the SDK host's runtime identifier.
 The host SDK and hosting integrations use Aspire 13.6.5, the fixed release for
 [the Dashboard advisory](https://github.com/advisories/GHSA-4g86-54fm-h9h8) and
