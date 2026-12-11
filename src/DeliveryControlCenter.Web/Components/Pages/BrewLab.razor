@@ -15,6 +15,7 @@
             <input id="dose-input" type="range" min="10" max="40" step="1" @bind="_dose" />
             <output>@_dose g</output>
         </div>
+        <button type="button" class="button button-primary" @onclick="ResetDose">Reset dose to 15 g</button>
         <div class="brew-output-grid">
             <div><span>Water</span><strong>@WaterGrams g</strong></div>
             <div><span>Bloom</span><strong>@BloomGrams g</strong></div>
@@ -36,4 +37,9 @@
     private int WaterGrams => (int)Math.Round(_dose * 16.67m, MidpointRounding.AwayFromZero);
     private int BloomGrams => _dose * 3;
     private string TargetTime => _dose <= 20 ? "2:45–3:15" : "3:15–3:45";
+
+    private void ResetDose()
+    {
+        _dose = 15;
+    }
 }
