@@ -1,0 +1,37 @@
+name: factory-labels
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/factory-labels.yml]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  labels:
+    name: Create factory labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create or update labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          while IFS='|' read -r name color desc; do
+            gh label create "$name" --color "$color" --description "$desc" --force
+          done <<'EOF'
+          factory|0E8A16|Owned by the agent factory
+          factory:triage|C5DEF5|Ask the factory to triage this issue
+          factory:ready|0E8A16|Ready for the factory to implement
+          factory:needs-info|FBCA04|Factory needs more information
+          factory:split|D4C5F9|Issue should be split
+          factory:blocked|B60205|Factory is blocked
+          factory:hold|E99695|Factory must not act on this
+          factory:wake|BFD4F2|Wake the factory lane for this item
+          factory:reviewed|5319E7|Reviewed by the factory review lane
+          EOF
