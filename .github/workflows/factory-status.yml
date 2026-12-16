@@ -1,0 +1,39 @@
+name: factory-status
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  status:
+    name: Factory status summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Summarize factory state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Factory status"
+            echo "### Open issues by label"
+            for l in factory:triage factory:ready factory:needs-info factory:split factory:blocked factory:hold; do
+              n=$(gh issue list --label "$l" --state open --json number --jq length)
+              echo "- $l: $n"
+            done
+            echo "### Open factory PRs and checks"
+            gh pr list --label factory --state open --json number,title,statusCheckRollup \
+              --jq '.[] | "- #\(.number) \(.title): \([.statusCheckRollup[]? | .conclusion // .status] | join(", "))"'
+            echo "### Factory PRs open more than 24h"
+            gh pr list --label factory --state open --json number,title,createdAt \
+              --jq '.[] | select(.createdAt < (now - 86400 | todate)) | "- #\(.number) \(.title) (opened \(.createdAt))"'
+          } >> "$GITHUB_STEP_SUMMARY"
