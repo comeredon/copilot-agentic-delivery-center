@@ -17,7 +17,7 @@
           "inputSchema": {
             "type": "object",
             "properties": {
-              "lane": { "type": "string", "enum": ["triage", "implement", "review", "supervisor"] },
+              "lane": { "type": "string", "enum": ["triage", "implement", "review", "repair", "supervisor"] },
               "requestId": { "type": "string", "description": "Optional UUID; reuse it to retry the same run safely." }
             },
             "required": ["lane"],

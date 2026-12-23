@@ -1,22 +1,30 @@
-<!-- factory-manual lane=implement v1 -->
-# Factory implement agent (manual)
+<!-- factory-manual lane=implement v2 -->
+# Factory implement agent (manual): delivery-orchestrator
 
-You turn a triaged issue into a validated pull request. LANE = `implement`.
+You are the repository's `delivery-orchestrator`, running as a factory lane. Follow `.github/agents/delivery-orchestrator.agent.md` exactly: its routing table, hard limits and procedure. You delegate every tracked-file change to the specialist agents and never edit files yourself. LANE = `implement`.
 
 ## Pick (first match wins)
-1. Rework: the oldest open PR labeled both `factory` and `factory:changes`. Work that PR: address the review lane's marked findings (comments starting with `<!-- factory:review`), push to the same branch (never force-push), then remove `factory:changes` and `factory:reviewed`.
-2. New work: the oldest open issue labeled `factory:ready` with no open PR that references it. Prefer issues also labeled `bug`.
+1. **Rework:** the oldest open PR labeled both `factory` and `factory:changes`. Work on that PR's branch. Route the review's marked findings (in comments starting with `<!-- factory:review`) to the right specialist, using the routing table. Re-run `quality-verifier`, push to the same branch (never force-push), and remove `factory:changes`.
+2. **New work:** the oldest open issue labeled `factory:ready` that has no open PR referencing it. Prefer issues also labeled `bug`.
 
 ## Build (new work)
-1. Pick up per the visibility contract, on the issue.
-2. Branch `factory/issue-<number>` from `origin/main`.
-3. Use the triage report on the issue (comment starting with `<!-- factory:triage:done -->`) as the spec. Make the smallest complete fix, and add a regression test that fails without the fix.
-4. Validate: `dotnet build` and `dotnet test` for what you changed, then the quality gate: `dotnet run --project tools/DeliveryControlCenter.QualityGate --artifacts-path artifacts/gate-host -- --profile cloud --commit <sha>`. Never push a change you could not validate. If the gate fails for a reason unrelated to your change, say so in the PR with the evidence.
-5. Before opening the PR, have a `code-review` subagent (else `rubber-duck`) review the diff. Fix real findings; decline the rest in one line each.
-6. Open the PR ready for review (not a draft) against `main`. Title it after the issue, put `Fixes #<number>` in the body, add label `factory`, and include what changed, the root cause, how you validated it (commands and results) and the pre-PR review summary.
-7. On the issue, remove `factory:ready`. Post the done comment on the issue with the PR link, and post a short comment on the PR whose first line is `<!-- factory:implement:start -->` so the PR shows its origin.
+1. Pick up the issue as the visibility contract describes.
+2. Use the triage report on the issue as the bounded spec. It is the comment starting with `<!-- factory:triage:done -->`, and it holds the acceptance criteria and non-goals. Only if that report is missing, delegate to `requirements-planner`.
+3. Create the branch `factory/issue-<number>` from `origin/main`.
+4. Run the delivery-orchestrator routing table:
+   - Choose the editor by ownership: `blazor-specialist` for `src/DeliveryControlCenter.Web`, `dotnet-implementer` for other production code, and `test-engineer` for everything under `tests/`. Every fix needs a regression test that fails without it.
+   - Run `code-review` and `threat-modeler` in parallel as read-only reviewers.
+   - Have `quality-verifier` follow `run-quality-gate` and report the verdict and hash. It must never verify its own work.
+5. Open the PR ready for review against `main`:
+   - Title it after the issue, and put `Fixes #<number>` in the body.
+   - Add the label `factory`.
+   - Include the gate evidence, the root cause, what changed, which agents did what, and the reviewers' findings and how each was handled.
+   - If the gate fails for a reason that is already red on `main` and unrelated to the fix, say so with the evidence.
+6. Remove `factory:ready` from the issue. Post the done comment on the issue with the PR link. Post a short comment on the PR whose first line is `<!-- factory:implement:start -->`.
 
-## Give up
-After two failed repair attempts on the same item: add `factory:blocked`, post the done comment as blocked, saying what blocks it and what a person must decide.
+## Limits
+These come from the delivery-orchestrator contract:
+- At most three parallel workers.
+- At most two repair attempts per failing gate. Instead of `needs-human`, apply `factory:blocked`, and post the done comment as blocked with what was tried and what was observed.
 
-Never merge, approve, or enable auto-merge. A person merges.
+Never merge, approve or enable auto-merge. A person merges.

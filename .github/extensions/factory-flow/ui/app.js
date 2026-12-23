@@ -2,10 +2,11 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const AGENTS = {
-  triage: { icon: "🧭", verb: "Triages new issues into buildable specs" },
-  implement: { icon: "🔧", verb: "Builds the fix, tests it, opens the PR" },
-  review: { icon: "🔍", verb: "Independently reviews factory PRs" },
-  supervisor: { icon: "🛰️", verb: "Checks pipeline health, unsticks work" },
+  triage: { icon: "🧭", verb: "Triages new issues into buildable specs", crew: ["requirements-planner", "architecture-reviewer", "threat-modeler"] },
+  implement: { icon: "🔧", verb: "Builds the fix, tests it, opens the PR", lead: "delivery-orchestrator", crew: ["requirements-planner", "dotnet-implementer", "blazor-specialist", "test-engineer", "code-review", "threat-modeler", "quality-verifier"] },
+  review: { icon: "🔍", verb: "Independently reviews factory PRs", crew: ["code-review", "threat-modeler", "architecture-reviewer", "quality-verifier"] },
+  repair: { icon: "🩺", verb: "Diagnoses and repairs failing checks", lead: "repair-orchestrator", crew: ["dotnet-implementer", "blazor-specialist", "test-engineer", "architecture-reviewer", "quality-verifier"] },
+  supervisor: { icon: "🛰️", verb: "Pipeline health and release readiness", crew: ["release-orchestrator", "github-project-curator"] },
 };
 const COLUMNS = [
   { id: "backlog", name: "Backlog", owner: "You pick what enters the factory" },
@@ -13,6 +14,7 @@ const COLUMNS = [
   { id: "ready", name: "Ready to build", owner: "🔧 implement agent", lane: "implement" },
   { id: "working", name: "Agent working", owner: "live" },
   { id: "review", name: "In review", owner: "🔍 review agent", lane: "review" },
+  { id: "failing", name: "CI failing", owner: "🩺 repair agent", lane: "repair" },
   { id: "changes", name: "Changes requested", owner: "🔧 implement agent", lane: "implement" },
   { id: "approved", name: "Ready to merge", owner: "You merge" },
   { id: "blocked", name: "Blocked / needs you", owner: "You decide" },
@@ -107,9 +109,13 @@ function renderAgents() {
       status = `<div><span class="dot"></span>Idle · never run</div><div class="sub">${esc(a.verb)}</div>`;
     }
     const follow = run?.sessionId ?? last?.sessionId;
+    const used = new Set(run?.delegates ?? []);
+    const active = new Set(run?.activeDelegates ?? []);
+    const crew = `<div class="crew">${a.lead ? `<span class="chip lead ${run ? "blue" : ""}" title="Lane runs as this repo agent">★ ${esc(a.lead)}</span>` : ""}${(a.crew ?? []).map((c) => `<span class="chip ${active.has(c) ? "blue live" : used.has(c) ? "green" : ""}">${active.has(c) ? '<span class="dot run"></span>' : ""}${esc(c)}</span>`).join("")}</div>`;
     return `<div class="agent ${run ? "running" : ""}">
       <div class="agenthead"><div class="avatar">${a.icon}</div><div><div class="agentname">${esc(l.lane)} agent</div><div class="sub">${esc(a.verb)}</div></div></div>
       <div class="agentstatus">${status}</div>
+      ${crew}
       <div class="agentacts">
         <button class="btn primary small" data-run="${esc(l.lane)}" ${busy.has("run:" + l.lane) ? "disabled" : ""}>${busy.has("run:" + l.lane) ? "Starting…" : "▶ Run now"}</button>
         ${follow ? `<button class="btn small" data-follow="${esc(follow)}" data-lane="${esc(l.lane)}">${run ? "Follow live" : "Last run"}</button>` : ""}
@@ -131,7 +137,7 @@ function cardActions(i) {
   if (i.stage === "ready") acts.push(btn("hold", "Hold"));
   if (i.stage === "blocked") acts.push(btn("release", "Release"), i.kind === "issue" ? btn("triage", "Re-triage") : "");
   if (i.stage === "approved") acts.push(`<button class="btn small primary" data-open="${esc(i.url)}">Open PR to merge</button>`, btn("rereview", "Re-review"));
-  if (i.stage === "changes" || i.stage === "review") acts.push(btn("hold", "Hold"));
+  if (i.stage === "changes" || i.stage === "review" || i.stage === "failing") acts.push(btn("hold", "Hold"));
   return acts.filter(Boolean).join("");
 }
 
@@ -218,7 +224,9 @@ async function renderSessionDrawer() {
       const text = m.steps.map((s) => s.text ?? "").join("\n");
       return `<details class="msg user"><summary class="role">${idx === 0 ? "Lane instructions" : "Message"}</summary><pre class="body">${esc(text)}</pre></details>`;
     }
-    return `<div class="msg assistant"><div class="role">${a.icon} ${esc(lane)} agent${m.at ? ` · ${ago(m.at)}` : ""}</div>${m.steps.map((s) => s.kind === "tool"
+    return `<div class="msg assistant"><div class="role">${a.icon} ${esc(lane)} agent${m.at ? ` · ${ago(m.at)}` : ""}</div>${m.steps.map((s) => s.kind === "delegate"
+      ? `<div class="step delegate"><span class="chip blue">→ ${esc(s.agent)}</span><span class="sub">${esc(s.detail)}</span>${s.status && s.status !== "completed" ? ` <span class="chip ${s.status === "failed" ? "red" : "yellow"}">${esc(s.status)}</span>` : ""}</div>`
+      : s.kind === "tool"
       ? `<div class="step"><span class="tool">${esc(s.name)}</span><span class="sub">${esc(s.detail)}</span>${s.status && s.status !== "completed" ? ` <span class="chip ${s.status === "failed" ? "red" : "blue"}">${esc(s.status)}</span>` : ""}</div>`
       : `<div class="say">${esc(s.text)}</div>`).join("")}</div>`;
   }).join("") || `<div class="empty">Waiting for the agent to start…</div>`;
