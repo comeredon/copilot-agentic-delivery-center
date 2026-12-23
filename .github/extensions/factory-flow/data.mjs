@@ -6,7 +6,7 @@ export const REPO = "comeredon/copilot-agentic-delivery-center";
 export const REPO_ID = "1348240917";
 export const PROJECT_ID = "dc79e14f-5438-5a2f-a969-fae8e41ad830";
 const TAKEOFF = "https://api.github.com/takeoff/api/v1";
-export const LANES = ["triage", "implement", "review", "supervisor"];
+export const LANES = ["triage", "implement", "review", "repair", "supervisor"];
 
 function gh(args, input) {
     return new Promise((resolve, reject) => {
@@ -100,8 +100,10 @@ async function laneState() {
                 const f = await sessionFeed(current[0].sessionId);
                 const steps = f.messages.filter((m) => m.role === "assistant").flatMap((m) => m.steps);
                 const last = steps[steps.length - 1];
-                current[0].step = last ? (last.kind === "tool" ? `${last.name}: ${last.detail}` : last.text).slice(0, 160) : null;
-                current[0].stepCount = steps.filter((s) => s.kind === "tool").length;
+                current[0].step = last ? (last.kind === "delegate" ? `→ ${last.agent}: ${last.detail}` : last.kind === "tool" ? `${last.name}: ${last.detail}` : last.text).slice(0, 160) : null;
+                current[0].stepCount = steps.filter((s) => s.kind !== "text").length;
+                current[0].delegates = [...new Set(steps.filter((s) => s.kind === "delegate").map((s) => s.agent))];
+                current[0].activeDelegates = steps.filter((s) => s.kind === "delegate" && s.status && s.status !== "completed" && s.status !== "failed").map((s) => s.agent);
             } catch { /* step is optional */ }
         }
         const recent = done.items.map(runView);
@@ -154,6 +156,10 @@ export async function sessionFeed(sessionId) {
                 const t = toolsById.get(p.toolId);
                 if (!t) continue;
                 const i = t.input ?? {};
+                if (t.name === "task") {
+                    steps.push({ kind: "delegate", name: "task", agent: String(i.agent_type ?? i.agentType ?? "agent"), status: t.status ?? null, detail: String(i.description ?? i.name ?? "").slice(0, 300) });
+                    continue;
+                }
                 const detail = i.description ?? i.title ?? i.summary ?? i.command ?? i.path ?? i.skill ?? i.query ?? i.pattern ?? "";
                 steps.push({ kind: "tool", name: t.name, status: t.status ?? null, detail: String(detail).slice(0, 300) });
             }
@@ -222,6 +228,7 @@ function stageOf(item) {
         if (item.state === "CLOSED") return null;
         if (L.has("factory:working")) return "working";
         if (L.has("factory:hold") || L.has("factory:blocked")) return "blocked";
+        if (item.checks === "FAILURE" || item.checks === "ERROR") return "failing";
         if (L.has("factory:changes")) return "changes";
         if (L.has("factory:reviewed")) return "approved";
         return "review";

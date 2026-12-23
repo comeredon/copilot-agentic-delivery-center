@@ -43,7 +43,12 @@ a, .link { color: var(--blue); cursor: pointer; text-decoration: none; }
 .topacts { display: flex; gap: 10px; align-items: center; }
 #errors .err { margin: 8px 14px 0; padding: 6px 10px; border-radius: 6px; background: var(--red-m); color: var(--red); }
 
-.agents { display: grid; grid-template-columns: repeat(4, minmax(170px, 1fr)); gap: 10px; padding: 12px 14px; }
+.agents { display: grid; grid-template-columns: repeat(5, minmax(170px, 1fr)); gap: 10px; padding: 12px 14px; }
+.crew { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 8px; }
+.crew .chip { font-size: 10px; }
+.crew .chip.lead { font-weight: 600; }
+.crew .chip.live { font-weight: 600; }
+.step.delegate { margin: 4px 0; }
 .agent { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--panel); position: relative; overflow: hidden; }
 .agent.running { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue) inset; }
 .agent.running::after {
