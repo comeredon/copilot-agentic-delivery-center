@@ -3,9 +3,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const AGENTS = {
   triage: { icon: "🧭", verb: "Triages new issues into buildable specs", crew: ["requirements-planner", "architecture-reviewer", "threat-modeler"] },
-  implement: { icon: "🔧", verb: "Builds the fix, tests it, opens the PR", lead: "delivery-orchestrator", crew: ["requirements-planner", "dotnet-implementer", "blazor-specialist", "test-engineer", "code-review", "threat-modeler", "quality-verifier"] },
+  implement: { icon: "🔧", verb: "Hands the issue to your delivery-orchestrator", lead: "delivery-orchestrator", crew: ["requirements-planner", "dotnet-implementer", "blazor-specialist", "test-engineer", "code-review", "threat-modeler", "quality-verifier"] },
   review: { icon: "🔍", verb: "Independently reviews factory PRs", crew: ["code-review", "threat-modeler", "architecture-reviewer", "quality-verifier"] },
-  repair: { icon: "🩺", verb: "Diagnoses and repairs failing checks", lead: "repair-orchestrator", crew: ["dotnet-implementer", "blazor-specialist", "test-engineer", "architecture-reviewer", "quality-verifier"] },
+  repair: { icon: "🩺", verb: "Hands failing PRs to your repair-orchestrator", lead: "repair-orchestrator", crew: ["dotnet-implementer", "blazor-specialist", "test-engineer", "architecture-reviewer", "quality-verifier"] },
   supervisor: { icon: "🛰️", verb: "Pipeline health and release readiness", crew: ["release-orchestrator", "github-project-curator"] },
 };
 const COLUMNS = [
@@ -109,9 +109,11 @@ function renderAgents() {
       status = `<div><span class="dot"></span>Idle · never run</div><div class="sub">${esc(a.verb)}</div>`;
     }
     const follow = run?.sessionId ?? last?.sessionId;
-    const used = new Set(run?.delegates ?? []);
+    const lastDone = (S.items ?? []).flatMap((i) => i.events ?? []).filter((e) => e.lane === l.lane && e.kind === "done").sort((x, y) => (x.at < y.at ? 1 : -1))[0];
+    const chain = /Agents used:\s*(.+)/i.exec(lastDone?.text ?? "")?.[1] ?? "";
+    const used = new Set([...(run?.delegates ?? []), ...(run ? [] : chain.split(/\s*(?:->|→|,)\s*/).map((x) => x.replace(/[`*]/g, "").trim()).filter(Boolean))]);
     const active = new Set(run?.activeDelegates ?? []);
-    const crew = `<div class="crew">${a.lead ? `<span class="chip lead ${run ? "blue" : ""}" title="Lane runs as this repo agent">★ ${esc(a.lead)}</span>` : ""}${(a.crew ?? []).map((c) => `<span class="chip ${active.has(c) ? "blue live" : used.has(c) ? "green" : ""}">${active.has(c) ? '<span class="dot run"></span>' : ""}${esc(c)}</span>`).join("")}</div>`;
+    const crew = `<div class="crew">${a.lead ? `<span class="chip lead ${active.has(a.lead) ? "blue live" : used.has(a.lead) ? "green" : ""}" title="This lane hands the whole job to your repo agent">${active.has(a.lead) ? '<span class="dot run"></span>' : "★ "}${esc(a.lead)}</span>` : ""}${(a.crew ?? []).map((c) => `<span class="chip ${active.has(c) ? "blue live" : used.has(c) ? "green" : ""}">${active.has(c) ? '<span class="dot run"></span>' : ""}${esc(c)}</span>`).join("")}</div>`;
     return `<div class="agent ${run ? "running" : ""}">
       <div class="agenthead"><div class="avatar">${a.icon}</div><div><div class="agentname">${esc(l.lane)} agent</div><div class="sub">${esc(a.verb)}</div></div></div>
       <div class="agentstatus">${status}</div>

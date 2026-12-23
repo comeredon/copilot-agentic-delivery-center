@@ -6,15 +6,19 @@ The lanes have no triggers, so a person starts each run with **Run now**. One ru
 
 ## Lanes and the repo agents they use
 
-| Lane | Runs as | Delegates to |
+| Lane | Hands the work to | What that agent does |
 | --- | --- | --- |
-| 🧭 triage | default agent | `requirements-planner`; `architecture-reviewer` and `threat-modeler` when needed |
-| 🔧 implement | **`delivery-orchestrator`** | its routing table: `blazor-specialist` / `dotnet-implementer` / `test-engineer`, then `code-review` + `threat-modeler`, then `quality-verifier` |
-| 🔍 review | default agent | `code-review`, `threat-modeler`, `architecture-reviewer` (if cross-project), `quality-verifier` |
-| 🩺 repair | **`repair-orchestrator`** | its classification table: `dotnet-implementer` / `blazor-specialist` / `test-engineer` / `architecture-reviewer`, then `quality-verifier` |
-| 🛰️ supervisor | default agent | `release-orchestrator` (readiness and release notes), `github-project-curator` (dry-run backlog delta) |
+| 🧭 triage | `requirements-planner` (and `architecture-reviewer` and `threat-modeler` when needed) | Acceptance criteria, non-goals and test plan |
+| 🔧 implement | **`delivery-orchestrator`**, in one call | Its own contract: routing table → `blazor-specialist` / `dotnet-implementer` / `test-engineer` → `code-review` + `threat-modeler` → `quality-verifier` → ledger → PR |
+| 🔍 review | `code-review`, `threat-modeler`, `architecture-reviewer`, `quality-verifier` | Independent verdict |
+| 🩺 repair | **`repair-orchestrator`**, in one call | Its own contract: diagnose → classify → route to a specialist → two-attempt rule |
+| 🛰️ supervisor | `release-orchestrator`, `github-project-curator` | Release readiness and a dry-run backlog delta |
 
-"Runs as" is the Takeoff automation's `agent` field. Each lane's prompt also names its agents explicitly. Every done comment lists `Agents used: …` in delegation order. Wherever an agent contract says `needs-human`, the factory applies `factory:blocked` instead.
+The lane itself only does factory bookkeeping: picking the item, labels, `start`/`done` markers and the `factory` label on the PR. All engineering runs inside your agents, under their contracts and the rules in `.github/` and `AGENTS.md`.
+
+The orchestrators report `needs-human` back to the lane instead of applying it, and the lane applies `factory:blocked`. Every done comment carries `Agents used: …`, which the canvas uses to light up the agents.
+
+Why a hand-off and not "run as": Takeoff starts every lane session as the default GitHub Copilot agent and ignores the automation's `agent` field. The repository's custom agents are loaded in the cloud sandbox, though, and can be called with the task tool, including nested calls from `delivery-orchestrator` to its specialists. These were verified with diagnostic runs on 2026-12-23.
 
 ## Flow
 
