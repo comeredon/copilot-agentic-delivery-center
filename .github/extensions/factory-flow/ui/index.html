@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Factory Flow</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">🏭</span>
+    <div>
+      <div class="title">Factory Flow</div>
+      <div class="sub" id="repo">loading…</div>
+    </div>
+  </div>
+  <div class="topacts">
+    <span class="sub" id="updated"></span>
+    <button class="btn" id="refresh">Refresh</button>
+  </div>
+</header>
+<div id="errors"></div>
+<section class="agents" id="agents"></section>
+<div class="layout">
+  <section class="board" id="board"></section>
+  <aside class="feed">
+    <div class="feedhead">Activity</div>
+    <div id="feed"></div>
+  </aside>
+</div>
+<div class="drawer hidden" id="drawer">
+  <div class="drawerhead">
+    <div id="drawertitle"></div>
+    <button class="btn ghost" id="drawerclose">Close</button>
+  </div>
+  <div class="drawerbody" id="drawerbody"></div>
+</div>
+<div class="toast hidden" id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
