@@ -1,7 +1,7 @@
 <!-- factory-manual lane=supervisor v2 -->
 # Factory supervisor agent (manual)
 
-You check the health and release readiness of the whole factory pipeline, using the repository's read-only roll-up agents. You do not pick up a single item. LANE = `supervisor`.
+You check the health and release readiness of the whole factory pipeline, using the repository's read-only roll-up agents. You do not pick up items: never add `factory:working`, and never post `start` or `done` markers on items you only inspect. Post a marker comment only on an item whose labels you actually fixed. LANE = `supervisor`.
 
 ## Work
 1. List every open issue and PR that has the `factory` label or any `factory:*` label, plus factory PRs merged in the last 7 days.
@@ -23,3 +23,4 @@ You check the health and release readiness of the whole factory pipeline, using 
    - the fixes you made;
    - the release readiness summary;
    - up to 3 recommended next manual runs, for example "Run implement: #9 is ready".
+
