@@ -1,6 +1,6 @@
 # Manual agent factory
 
-The factory has five Takeoff lanes: **triage**, **implement**, **review**, **repair** and **supervisor**. Each lane uses the repository's own custom agents in `.github/agents/`.
+The factory has five lanes: **triage**, **implement**, **review**, **repair** and **supervisor**. Each lane uses the repository's own custom agents in `.github/agents/`.
 
 The lanes have no triggers, so a person starts each run with **Run now**. One run handles one item, then stops. Agents never merge; a person merges.
 
@@ -18,7 +18,7 @@ The lane itself only does factory bookkeeping: picking the item, labels, `start`
 
 The orchestrators report `needs-human` back to the lane instead of applying it, and the lane applies `factory:blocked`. Every done comment carries `Agents used: …`, which the canvas uses to light up the agents.
 
-Why a hand-off and not "run as": Takeoff starts every lane session as the default GitHub Copilot agent and ignores the automation's `agent` field. The repository's custom agents are loaded in the cloud sandbox, though, and can be called with the task tool, including nested calls from `delivery-orchestrator` to its specialists. These were verified with diagnostic runs on 2026-12-23.
+Each lane session starts as the default GitHub Copilot agent and calls the repository's custom agents through the task tool, including nested calls from `delivery-orchestrator` to its specialists.
 
 ## Flow
 
@@ -42,16 +42,8 @@ Each lane posts a comment whose first line is `<!-- factory:<lane>:start -->` wh
 - `common.md`: shared rules, appended to every lane prompt with `LANE` replaced by the lane name.
 - `triage.md`, `implement.md`, `review.md`, `repair.md`, `supervisor.md`: the lane prompts.
 
-The live prompts are stored in Takeoff as automations tagged `factory-manual` and `factory-lane:<lane>`. These files are the source copy. If you edit them, update the automations in Takeoff too.
+Each lane runs as a manual GitHub Copilot app automation that reads its prompt from these files on `main`, so a merged change applies to the next run.
 
 ## Factory Flow canvas
 
-`.github/extensions/factory-flow/` is a GitHub Copilot app canvas. It loads automatically in GitHub Copilot sessions opened on this repository. Open **Factory Flow** from the canvas list to see:
-
-- the five lanes, each with **Run now**, and its repo-agent crew; the agents in use light up during a run;
-- **Follow live**, which shows a run's steps and delegations;
-- the board of issues and PRs by stage;
-- each item's agent timeline and results;
-- an activity feed.
-
-It needs the `gh` CLI signed in to an account with access to this repository and to its Takeoff Project.
+The Factory Flow canvas for the GitHub Copilot app shows the lanes, the board of issues and PRs by stage, each item's agent timeline, and an activity feed. It is installed separately, at user scope, and is not part of this repository. It builds everything it shows from the labels and markers above.
