@@ -55,3 +55,11 @@ The live prompts are stored in Takeoff as automations tagged `factory-manual` an
 - an activity feed.
 
 It needs the `gh` CLI signed in to an account with access to this repository and to its Takeoff Project.
+
+## Run locally instead of in the cloud
+
+Each lane also exists as a manual automation in the GitHub Copilot app named `Factory · <lane> (local)`. It is a worktree session in autopilot mode with no schedule. Each one reads its lane prompt from `origin/main` (`docs/factory/lanes/`), so the cloud and local lanes share one source. Local overrides: there is no `report_agent_output`, the pickup comment says `(local run)`, and the gate uses `--profile local`.
+
+Start a local run from the Automations view, or with **💻 Run locally** on a Factory Flow agent card. The button asks the chat that has the canvas open to run the automation. The run appears as a new session in the app sidebar, and working cards show `💻 local` or `☁️ cloud`.
+
+To recreate these on another machine, add one manual automation per lane with this prompt: "Factory lane `<lane>`, local run: `git fetch origin main`, follow `git show origin/main:docs/factory/lanes/common.md` and `<lane>.md` with the local overrides above."

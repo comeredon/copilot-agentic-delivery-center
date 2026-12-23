@@ -7,6 +7,17 @@ import { startServer } from "./server.mjs";
 import { state, runLane, invalidate } from "./data.mjs";
 
 const servers = new Map();
+let session;
+const LANES_LOCAL = ["triage", "implement", "review", "repair", "supervisor"];
+
+// Local lanes are GitHub Copilot app automations; only the agent can start them,
+// so the canvas asks this session's agent to call run_workflow.
+async function runLocal(lane) {
+    if (!LANES_LOCAL.includes(lane)) throw new Error(`no local automation for lane "${lane}"`);
+    if (!session) throw new Error("session not ready");
+    await session.send({ prompt: `[Factory Flow] Start the local factory lane \`${lane}\`: call list_workflows, find the automation named "Factory · ${lane} (local)" and call run_workflow with its id. Do nothing else, then reply with one line saying the local ${lane} run started (or why it couldn't).` });
+    return { requested: true, lane };
+}
 
 const actionHandlers = {
     get_state: async () => {
@@ -30,7 +41,7 @@ const actionHandlers = {
 
 const [declaration] = manifest.canvases;
 
-await joinSession({
+session = await joinSession({
     canvases: { definitions: [
         createCanvas({
             ...declaration,
@@ -42,7 +53,7 @@ await joinSession({
             open: async (ctx) => {
                 let entry = servers.get(ctx.instanceId);
                 if (!entry) {
-                    entry = await startServer(randomBytes(16).toString("hex"));
+                    entry = await startServer(randomBytes(16).toString("hex"), { runLocal });
                     servers.set(ctx.instanceId, entry);
                 }
                 return { title: "Factory Flow", url: entry.url };

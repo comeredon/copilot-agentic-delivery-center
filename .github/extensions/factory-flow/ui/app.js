@@ -119,7 +119,8 @@ function renderAgents() {
       <div class="agentstatus">${status}</div>
       ${crew}
       <div class="agentacts">
-        <button class="btn primary small" data-run="${esc(l.lane)}" ${busy.has("run:" + l.lane) ? "disabled" : ""}>${busy.has("run:" + l.lane) ? "Starting…" : "▶ Run now"}</button>
+        <button class="btn primary small" data-run="${esc(l.lane)}" ${busy.has("run:" + l.lane) ? "disabled" : ""}>${busy.has("run:" + l.lane) ? "Starting…" : "▶ Run in cloud"}</button>
+        <button class="btn small" data-runlocal="${esc(l.lane)}" title="Starts the local automation in the GitHub Copilot app (a new session in a worktree on this machine)" ${busy.has("local:" + l.lane) ? "disabled" : ""}>${busy.has("local:" + l.lane) ? "Requesting…" : "💻 Run locally"}</button>
         ${follow ? `<button class="btn small" data-follow="${esc(follow)}" data-lane="${esc(l.lane)}">${run ? "Follow live" : "Last run"}</button>` : ""}
       </div>
     </div>`;
@@ -170,7 +171,7 @@ function renderBoard() {
         const prs = i.kind === "issue" && i.prs?.length ? i.prs.map((p) => `<span class="chip purple">PR #${p.number}</span>`).join("") : "";
         const fixes = i.kind === "pr" && i.issues?.length ? `<span class="chip">fixes #${i.issues.join(", #")}</span>` : "";
         const labels = i.labels.filter((l) => l !== "factory:working").slice(0, 4).map(chip).join("");
-        const wb = i.workingBy ? `<div class="workingby"><span class="dot run"></span>${AGENTS[i.workingBy.lane]?.icon ?? "🤖"} ${esc(i.workingBy.lane)} agent · ${dur(i.workingBy.at)}</div>` : "";
+        const wb = i.workingBy ? `<div class="workingby"><span class="dot run"></span>${AGENTS[i.workingBy.lane]?.icon ?? "🤖"} ${esc(i.workingBy.lane)} agent${/\(local run\)/.test(i.workingBy.text ?? "") ? " · 💻 local" : " · ☁️ cloud"} · ${dur(i.workingBy.at)}</div>` : "";
         return `<div class="card ${moved ? "moved" : ""} ${i.stage === "working" ? "working" : ""}" data-item="${key}">
           <div class="cardtop"><span class="num">${i.kind === "pr" ? "⇄" : "◎"} #${i.number}</span><span class="cardtitle">${esc(i.title)}</span></div>
           <div class="chips">${labels}${checks}${prs}${fixes}</div>
@@ -193,7 +194,7 @@ function renderFeed() {
       <div class="evtline"><span>${AGENTS[e.lane]?.icon ?? "🤖"}</span><span><b>${esc(e.lane)}</b> ${what} #${e.item.number}</span><span class="evttime">${ago(e.at)}</span></div>
       <div class="sub">${esc(e.item.title).slice(0, 70)}</div>
     </div>`;
-  }).join("") : `<div class="empty">No agent activity yet. Send an issue to triage, then click ▶ Run now on the triage agent.</div>`;
+  }).join("") : `<div class="empty">No agent activity yet. Send an issue to triage, then click ▶ Run in cloud or 💻 Run locally on the triage agent.</div>`;
 }
 
 // ---------- drawer ----------
@@ -269,6 +270,17 @@ async function runNow(lane) {
   busy.delete(key);
   await load(true);
 }
+async function runLocal(lane) {
+  const key = "local:" + lane;
+  if (busy.has(key)) return;
+  busy.add(key); renderAgents();
+  try {
+    const r = await api("api/run-local", { lane });
+    toast(r.status === 200 ? `Local ${lane} run requested; it appears as a new session in the app sidebar` : `Couldn't request: ${r.body?.error ?? r.status}`);
+  } catch { toast("No response from the canvas"); }
+  busy.delete(key);
+  renderAgents();
+}
 async function moveItem(el) {
   el.disabled = true;
   const r = await api("api/move", { number: Number(el.dataset.num), kind: el.dataset.kind, to: el.dataset.move });
@@ -277,9 +289,10 @@ async function moveItem(el) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-run],[data-follow],[data-move],[data-open],[data-item]");
+  const t = ev.target.closest("[data-run],[data-runlocal],[data-follow],[data-move],[data-open],[data-item]");
   if (!t) return;
   if (t.dataset.run) return runNow(t.dataset.run);
+  if (t.dataset.runlocal) return runLocal(t.dataset.runlocal);
   if (t.dataset.follow) return openDrawer({ type: "session", id: t.dataset.follow, lane: t.dataset.lane });
   if (t.dataset.move) { ev.stopPropagation(); return moveItem(t); }
   if (t.dataset.open) { ev.stopPropagation(); return openUrl(t.dataset.open); }

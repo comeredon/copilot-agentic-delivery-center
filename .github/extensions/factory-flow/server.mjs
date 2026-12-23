@@ -29,7 +29,7 @@ function openExternal(url) {
     else spawn(process.platform === "darwin" ? "open" : "xdg-open", [url], { detached: true, stdio: "ignore" }).unref();
 }
 
-export async function startServer(token) {
+export async function startServer(token, { runLocal } = {}) {
     const server = createServer(async (req, res) => {
         try {
             const url = new URL(req.url, "http://127.0.0.1");
@@ -51,6 +51,11 @@ export async function startServer(token) {
                 const r = await runLane(String(lane), requestId);
                 invalidate();
                 return send(res, r.status >= 200 && r.status < 300 ? 200 : r.status, r);
+            }
+            if (req.method === "POST" && route === "/api/run-local") {
+                if (!runLocal) return send(res, 501, { error: "local runs unavailable" });
+                const { lane } = await readJson(req);
+                return send(res, 200, await runLocal(String(lane)));
             }
             if (req.method === "POST" && route === "/api/move") {
                 const { number, kind, to } = await readJson(req);
