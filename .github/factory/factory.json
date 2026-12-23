@@ -1,0 +1,117 @@
+{
+  "$schema": "./factory.schema.json",
+  "version": 1,
+  "mode": "adopt",
+  "scope": "",
+  "gate": "",
+  "lanes": {
+    "triage": {
+      "enabled": true,
+      "driver": {
+        "type": "agent",
+        "ref": "requirements-planner"
+      },
+      "lead": "requirements-planner",
+      "crew": [
+        "architecture-reviewer",
+        "threat-modeler"
+      ]
+    },
+    "implement": {
+      "enabled": true,
+      "driver": {
+        "type": "agent",
+        "ref": "delivery-orchestrator"
+      },
+      "lead": "delivery-orchestrator",
+      "crew": [
+        "requirements-planner",
+        "blazor-specialist",
+        "dotnet-implementer",
+        "test-engineer",
+        "architecture-reviewer",
+        "quality-verifier",
+        "threat-modeler"
+      ]
+    },
+    "review": {
+      "enabled": true,
+      "driver": {
+        "type": "prompt",
+        "ref": "verify-gate"
+      },
+      "lead": null,
+      "crew": [
+        "code-review",
+        "architecture-reviewer",
+        "quality-verifier",
+        "threat-modeler"
+      ]
+    },
+    "repair": {
+      "enabled": false,
+      "driver": {
+        "type": "agent",
+        "ref": "repair-orchestrator"
+      },
+      "lead": "repair-orchestrator",
+      "crew": [
+        "blazor-specialist",
+        "dotnet-implementer",
+        "test-engineer",
+        "quality-verifier"
+      ]
+    },
+    "supervisor": {
+      "enabled": false,
+      "driver": {
+        "type": "skill",
+        "ref": "scope-agent-issue"
+      },
+      "lead": null,
+      "crew": [
+        "github-project-curator",
+        "release-orchestrator"
+      ]
+    }
+  },
+  "known": {
+    "agents": [
+      "architecture-reviewer",
+      "blazor-specialist",
+      "delivery-orchestrator",
+      "dotnet-implementer",
+      "github-project-curator",
+      "quality-verifier",
+      "release-orchestrator",
+      "repair-orchestrator",
+      "requirements-planner",
+      "test-engineer",
+      "threat-modeler"
+    ],
+    "skills": [
+      "demo-copilot-harness",
+      "implement-dotnet-slice",
+      "parallel-review",
+      "plan-delivery-slice",
+      "preflight-github-delivery",
+      "publish-agent-evidence",
+      "record-gate-ledger",
+      "research-microsoft-dotnet",
+      "rubber-duck-gate",
+      "run-quality-gate",
+      "scope-agent-issue",
+      "sync-github-project"
+    ],
+    "prompts": [
+      "deliver-issue",
+      "demo-harness",
+      "repair-gate",
+      "rubber-duck",
+      "verify-gate"
+    ]
+  },
+  "takeoff": {
+    "enabled": true
+  }
+}

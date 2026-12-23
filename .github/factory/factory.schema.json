@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Factory Flow configuration (.github/factory/factory.json)",
+  "type": "object",
+  "required": ["version", "lanes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "mode": {
+      "enum": ["adopt", "compose", "bootstrap"],
+      "description": "Optional override of the detected flow mode. adopt: your own assets cover triage, implement and review and the lanes only wrap them. compose: only uncovered lanes use built-in behaviour. bootstrap: every lane uses built-in behaviour. Lanes listed below always win."
+    },
+    "scope": { "type": "string", "description": "What the product is and what is out of scope. Triage rejects work outside it." },
+    "gate": { "type": "string", "description": "Optional quality gate command the lanes run, e.g. 'npm test'." },
+    "lanes": {
+      "type": "object",
+      "properties": {
+        "triage": { "$ref": "#/$defs/lane" },
+        "implement": { "$ref": "#/$defs/lane" },
+        "review": { "$ref": "#/$defs/lane" },
+        "repair": { "$ref": "#/$defs/lane" },
+        "supervisor": { "$ref": "#/$defs/lane" }
+      },
+      "additionalProperties": false
+    },
+    "labels": {
+      "type": "object",
+      "description": "Optional: use your own labels for the factory states. Unlisted states keep the factory:* defaults. Each state needs its own label.",
+      "properties": {
+        "factory": { "$ref": "#/$defs/label", "default": "factory" },
+        "triage": { "$ref": "#/$defs/label", "default": "factory:triage" },
+        "ready": { "$ref": "#/$defs/label", "default": "factory:ready" },
+        "working": { "$ref": "#/$defs/label", "default": "factory:working" },
+        "changes": { "$ref": "#/$defs/label", "default": "factory:changes" },
+        "reviewed": { "$ref": "#/$defs/label", "default": "factory:reviewed" },
+        "needs-info": { "$ref": "#/$defs/label", "default": "factory:needs-info" },
+        "split": { "$ref": "#/$defs/label", "default": "factory:split" },
+        "blocked": { "$ref": "#/$defs/label", "default": "factory:blocked" },
+        "hold": { "$ref": "#/$defs/label", "default": "factory:hold" }
+      },
+      "additionalProperties": false
+    },
+    "known": {
+      "type": "object",
+      "description": "Snapshot of the agents, skills and prompts that existed at setup time. The canvas shows newer ones as 'new since setup' and proposes (never applies) a mapping update.",
+      "properties": {
+        "agents": { "type": "array", "items": { "type": "string" } },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "prompts": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "takeoff": {
+      "type": "object",
+      "properties": { "enabled": { "type": "boolean", "default": true, "description": "Offer cloud lanes when Takeoff is available." } },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "label": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^(?!-)[^,\"]+$" },
+    "lane": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true, "description": "false: the lane is not offered. Repair and supervisor default to off in adopt mode when no factory.json exists." },
+        "driver": {
+          "type": "object",
+          "description": "What runs the lane. agent: hand the whole job to this agent (same as lead). prompt, skill, workflow (agentic workflow file) or speckit (e.g. speckit.specify): hand it to that asset. builtin: the lane coordinates the crew itself. Without a driver, lead decides (lead -> agent, null -> builtin).",
+          "properties": {
+            "type": { "enum": ["agent", "prompt", "skill", "workflow", "speckit", "builtin"] },
+            "ref": { "type": ["string", "null"] }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        "lead": { "type": ["string", "null"], "description": "Agent in .github/agents the lane hands the whole job to (one task call). null: the lane coordinates the crew itself. When both lead and driver are set, lead wins." },
+        "crew": { "type": "array", "items": { "type": "string" }, "description": "Agents the lane (or its lead) may delegate to." },
+        "gate": { "type": "string", "description": "Optional quality gate for this lane only. Empty: use the top-level gate." }
+      },
+      "required": ["crew"],
+      "additionalProperties": false
+    }
+  }
+}
