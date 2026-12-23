@@ -18,7 +18,7 @@ You check the health and release readiness of the whole factory pipeline, using 
 
    For each fix, post one comment whose first line is `<!-- factory:supervisor:done -->`, saying what you changed and why.
 6. Never change code, branches or PRs beyond those labels, and never close anything.
-7. End with `report_agent_output`, covering:
+7. End with a final report in your last reply, covering:
    - a pipeline snapshot table (Stage | Count | Items with links);
    - the fixes you made;
    - the release readiness summary;
