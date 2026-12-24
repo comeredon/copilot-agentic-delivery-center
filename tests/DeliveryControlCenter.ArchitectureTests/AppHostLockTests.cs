@@ -24,17 +24,47 @@ public sealed class AppHostLockTests
         var packages = lockFile.RootElement.GetProperty("dependencies").GetProperty("net10.0");
         var versions = centralPackages.Descendants("PackageVersion")
             .ToDictionary(element => (string)element.Attribute("Include")!, element => (string)element.Attribute("Version")!);
+        var sdkVersion = (string)project.Descendants("Sdk")
+            .Single(element => (string?)element.Attribute("Name") == "Aspire.AppHost.Sdk")
+            .Attribute("Version")!;
+
+        sdkVersion.ShouldBe("13.6.5");
+        foreach (var name in new[] { "Aspire.Hosting.AppHost", "Aspire.Hosting.PostgreSQL", "Aspire.Hosting.Redis" })
+        {
+            versions[name].ShouldBe(sdkVersion, name);
+        }
 
         foreach (var reference in project.Descendants("PackageReference"))
         {
             var name = (string)reference.Attribute("Include")!;
-            var package = packages.GetProperty(name);
-            package.GetProperty("requested").GetString().ShouldBe($"[{versions[name]}, )", $"{platform}: {name}");
+            AssertDirectPackageVersion(packages, name, versions[name], platform);
         }
+
+        foreach (var prefix in new[] { "Aspire.Dashboard.Sdk.", "Aspire.Hosting.Orchestration." })
+        {
+            var name = prefix + platform;
+            packages.EnumerateObject()
+                .Where(package => package.Name.StartsWith(prefix, StringComparison.Ordinal))
+                .Select(package => package.Name)
+                .ShouldBe(new[] { name }, platform);
+            AssertDirectPackageVersion(packages, name, sdkVersion, platform);
+        }
+
+        packages.GetProperty("Aspire.Hosting").GetProperty("resolved").GetString()
+            .ShouldBe(sdkVersion, $"{platform}: Aspire.Hosting");
 
         // GHSA-r5w3-c3gf-w53h affects YamlDotNet before 18.1.2.
         var yamlVersion = Version.Parse(packages.GetProperty("YamlDotNet").GetProperty("resolved").GetString()!);
         yamlVersion.ShouldBeGreaterThanOrEqualTo(new Version(18, 1, 2), platform);
+    }
+
+    private static void AssertDirectPackageVersion(JsonElement packages, string name, string version, string platform)
+    {
+        var package = packages.GetProperty(name);
+        var context = $"{platform}: {name}";
+        package.GetProperty("type").GetString().ShouldBe("Direct", context);
+        package.GetProperty("requested").GetString().ShouldBe($"[{version}, )", context);
+        package.GetProperty("resolved").GetString().ShouldBe(version, context);
     }
 
     private static string RepositoryRoot()
