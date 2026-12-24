@@ -51,6 +51,9 @@
                 {
                     <p class="demo-message" role="status">Checkout is deliberately reserved for a live Copilot feature demo.</p>
                 }
+                <div class="cart-clear">
+                    <button type="button" class="text-button" @onclick="ClearBag">Clear bag</button>
+                </div>
             </aside>
         </div>
     }
@@ -62,6 +65,13 @@
 
     private void Change(CartLine line, int delta) => ShoppingCart.SetQuantity(line.VariantId, line.Quantity + delta);
     private void ShowDemoMessage() => _showDemoMessage = true;
+
+    private void ClearBag()
+    {
+        // Reset so a stale checkout notice does not reappear when the bag is refilled.
+        _showDemoMessage = false;
+        ShoppingCart.Clear();
+    }
     private static string FormatEnum(string value) =>
         System.Text.RegularExpressions.Regex.Replace(value, "([a-z])([A-Z])", "$1 $2");
     private static string FormatUsd(decimal value) => $"${value:0.00}";

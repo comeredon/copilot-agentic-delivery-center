@@ -75,6 +75,13 @@ public sealed class StoreCart
         _lines.RemoveAll(line => line.VariantId == variantId);
         Changed?.Invoke();
     }
+
+    // Notifies even when already empty so subscribers get one predictable signal per call.
+    public void Clear()
+    {
+        _lines.Clear();
+        Changed?.Invoke();
+    }
 }
 
 public sealed class CartLine(
