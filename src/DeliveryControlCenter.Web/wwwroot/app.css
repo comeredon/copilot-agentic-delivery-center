@@ -963,6 +963,23 @@ select:focus-visible {
     text-align: right;
 }
 
+.brew-reset {
+    background: transparent;
+    border-color: var(--white);
+    color: var(--white);
+    margin-top: 20px;
+}
+
+.brew-reset:hover {
+    background: var(--white);
+    color: var(--ink);
+}
+
+.brew-reset:focus-visible {
+    outline: 3px solid var(--citrus);
+    outline-offset: 3px;
+}
+
 .brew-output-grid {
     border-top: 1px solid rgba(255, 255, 255, 0.25);
     display: grid;
